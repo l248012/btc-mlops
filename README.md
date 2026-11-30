@@ -1,13 +1,216 @@
-## Running the Production API
+# Bitcoin Forecasting MLOps Pipeline
 
-The Flask API is served using Gunicorn with a reusable
-configuration file.
+Assignment 3 - Production MLOps Pipeline:
+Microservices, ETL, Orchestration and Kubernetes Deployment.
+
+## 1. Project Overview
+
+This project implements an end-to-end MLOps pipeline
+for forecasting Bitcoin (BTC-USD) daily closing prices
+for the next seven consecutive days.
+
+The system includes historical data ingestion,
+feature engineering, ARIMA model training, evaluation,
+and a Flask REST API served using Gunicorn.
+
+Subsequent stages include Docker containerization,
+GitHub Actions CI/CD, Apache Airflow orchestration,
+Kubeflow Pipelines, and Kubernetes deployment.
+
+## 2. Team Members
+
+| Student Name | Roll Number |
+|---|---|
+| Muhammad Talha | Your Roll Number |
+| Student 2 | Roll Number |
+
+## 3. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming Language | Python 3.10 |
+| Dataset | BTC-USD |
+| Data Source | Yahoo Finance |
+| Data Processing | Pandas and NumPy |
+| Forecasting Model | ARIMA |
+| Model Training | Statsmodels |
+| Model Evaluation | Scikit-learn |
+| REST API | Flask |
+| Production Server | Gunicorn |
+| Unit Testing | Pytest |
+| Integration Testing | Python urllib |
+| Code Linting | Flake8 |
+| Containerization | Docker (planned) |
+| CI/CD | GitHub Actions (planned) |
+| ETL Orchestration | Apache Airflow (planned) |
+| ML Pipeline | Kubeflow Pipelines (planned) |
+| Deployment | Kubernetes / Minikube (planned) |
+
+## 4. Project Structure
+
+```text
+btc-mlops/
+├── app/
+│   ├── __init__.py
+│   ├── app.py
+│   └── gunicorn.conf.py
+├── src/
+│   ├── __init__.py
+│   ├── etl_fetch.py
+│   ├── preprocess.py
+│   └── train_forecast.py
+├── data/
+│   ├── raw/
+│   └── processed/
+├── models/
+├── tests/
+│   ├── integration_api.py
+│   └── test_api.py
+├── scripts/
+│   ├── train_pipeline.sh
+│   └── check_quality.sh
+├── screenshots/
+├── check_python.py
+├── requirements.txt
+├── pytest.ini
+├── .flake8
+├── .gitignore
+└── README.md
+```
+
+## 5. Local Environment Setup
+
+Python 3.10 is recommended.
+
+Create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+Verify the Python environment:
+
+```bash
+python check_python.py
+python -m pip check
+```
+
+## 6. Data Ingestion and Model Training
+
+Execute the complete training pipeline:
+
+```bash
+bash scripts/train_pipeline.sh
+```
+
+Alternatively, execute individual stages:
+
+```bash
+python -m src.etl_fetch
+python -m src.preprocess
+python -m src.train_forecast
+```
+
+### 6.1. Data Ingestion
+
+Historical Bitcoin daily OHLCV data is downloaded
+from Yahoo Finance starting from January 1, 2023.
+
+The dataset contains:
+
+- Date
+- Open
+- High
+- Low
+- Close
+- Volume
+
+### 6.2. Data Preprocessing
+
+The preprocessing stage performs:
+
+- Chronological sorting.
+- Missing value handling.
+- Duplicate removal.
+- Daily time-series validation.
+- Seven-day moving average.
+- Thirty-day moving average.
+- Seven-day rolling volatility.
+
+### 6.3. Forecasting Model
+
+The project uses an ARIMA(1,1,1) model.
+
+The latest seven historical observations are reserved
+for model evaluation. The model is subsequently
+retrained using the complete processed dataset.
+
+The model uses historical closing prices as its
+forecasting target.
+
+### 6.4. Generated Artifacts
+
+- data/raw/btc_usd.csv
+- data/processed/btc_processed.csv
+- models/model.pkl
+- models/metrics.json
+
+Generated datasets and model artifacts are excluded
+from Git and can be recreated using the training pipeline.
+
+Only trusted model artifacts should be deserialized.
+
+## 7. Initial Model Evaluation
+
+The initial evaluation was performed using the
+seven-day test window from November 22 to November 28, 2026.
+
+| Metric | Value |
+|---|---:|
+| MAE | 613.0088 USD |
+| RMSE | 722.0655 USD |
+| MAPE | 1.0118% |
+
+Dataset statistics:
+
+| Parameter | Value |
+|---|---:|
+| Raw records | 1428 |
+| Processed records | 1399 |
+| Training records | 1392 |
+| Testing records | 7 |
+| Final model observations | 1399 |
+
+The final ARIMA model successfully converged.
+
+These results represent the initial evaluation run.
+They may change when the model is retrained.
+
+## 8. Running the API
+
+### 8.1. Development Server
+
+```bash
+python -m app.app
+```
+
+### 8.2. Production Server
+
+The production API uses Gunicorn.
 
 ```bash
 gunicorn --config app/gunicorn.conf.py app.app:app
 ```
 
-To run with production environment settings:
+Run with production environment settings:
 
 ```bash
 MODEL_STAGE=production \
@@ -17,77 +220,133 @@ LOG_LEVEL=INFO \
 gunicorn --config app/gunicorn.conf.py app.app:app
 ```
 
-### Environment Variables
+## 9. API Endpoints
 
-| Variable | Default |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /health | Status, uptime and model version |
+| POST | /predict | Bitcoin closing price forecast |
+| GET | /metrics | Model evaluation metrics |
+
+### 9.1. Health Check
+
+```bash
+curl http://localhost:5000/health
+```
+
+### 9.2. Default Seven-Day Forecast
+
+```bash
+curl -X POST http://localhost:5000/predict \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### 9.3. Custom Forecast
+
+```bash
+curl -X POST http://localhost:5000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"forecast_days": 3}'
+```
+
+The forecast_days parameter accepts integer values
+between 1 and 7.
+
+Forecast dates begin after the latest historical
+observation available in the trained model.
+
+### 9.4. Model Metrics
+
+```bash
+curl http://localhost:5000/metrics
+```
+
+### 9.5. HTTP Status Codes
+
+| Status | Description |
 |---|---|
-| PORT | 5000 |
+| 200 | Successful request |
+| 400 | Invalid request or parameters |
+| 500 | Internal server error |
+| 503 | Model unavailable during health check |
+
+## 10. Environment Variables
+
+| Variable | Default Value |
+|---|---|
+| DATA_DIR | data |
 | MODEL_DIR | models |
 | MODEL_STAGE | development |
+| PORT | 5000 |
 | LOG_LEVEL | INFO |
 | GUNICORN_WORKERS | 2 |
 | GUNICORN_TIMEOUT | 60 |
+| API_BASE_URL | http://localhost:5000 |
 
-## API Integration Testing
+## 11. Testing and Code Quality
 
-Start the API server before executing integration tests.
-
-```bash
-python tests/integration_api.py
-```
-
-To test a different deployment endpoint:
+### 11.1. Complete Quality Checks
 
 ```bash
-API_BASE_URL=http://localhost:5000 python tests/integration_api.py
+bash scripts/check_quality.sh
 ```
 
-The integration testing script verifies 18 scenarios
-covering successful requests, forecast parameter validation,
-and invalid JSON payloads.
+This script verifies Python dependencies,
+runs Flake8 linting, and executes all unit tests.
 
-## Automated Unit Testing
-
-The project uses Pytest for isolated Flask API unit testing.
-
-Unit tests do not require a running API server, an internet
-connection, historical data, or a trained model artifact.
-
-Run all unit tests:
+### 11.2. Unit Testing
 
 ```bash
 python -m pytest
 ```
 
-Run the API unit testing suite:
+The unit testing suite contains 25 test cases covering:
 
-```bash
-python -m pytest tests/test_api.py -v
-```
-
-### Unit Test Coverage
-
-The unit testing suite includes 25 test cases covering:
-
-- Health endpoint validation.
+- Successful endpoint responses.
 - Default and custom forecast durations.
-- Prediction response structure and dates.
 - Invalid forecast parameters.
-- Null and malformed JSON payloads.
+- Invalid JSON payloads.
 - Unsupported request parameters.
 - Model evaluation metrics.
 - Internal server errors.
 - Model availability errors.
-- Invalid model prediction outputs.
+- Invalid model predictions.
 
-Mock models and Pytest monkeypatch are used to isolate
-the API logic from the actual ARIMA forecasting model.
+Unit tests use mock models and do not require a
+running API server or trained model artifacts.
 
-### Testing Strategy
+### 11.3. Integration Testing
 
-- Unit tests: tests/test_api.py
-- Integration tests: tests/integration_api.py
-- Pytest configuration: pytest.ini
+Start the API server before running integration tests:
 
-Unit tests are intended for automated CI execution.
-Integration tests verify a running API deployment.
+```bash
+python tests/integration_api.py
+```
+
+To test another deployment endpoint:
+
+```bash
+API_BASE_URL=http://localhost:5000 \
+python tests/integration_api.py
+```
+
+The integration testing suite contains 18 test cases
+covering successful and invalid HTTP requests.
+
+### 11.4. Code Linting
+
+```bash
+python -m flake8 .
+```
+
+Flake8 settings are defined in the .flake8 file.
+
+## 12. Assignment Progress
+
+- [x] Part 0 - Project and environment setup
+- [x] Part A - Flask REST API Microservice
+- [ ] Part B - Docker and GitHub Actions CI/CD
+- [ ] Part C - Airflow and Kubeflow Orchestration
+- [ ] Part D - Kubernetes Deployment and Scaling
+- [ ] Part E - System Verification and Technical Report
