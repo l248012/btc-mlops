@@ -342,11 +342,85 @@ python -m flake8 .
 
 Flake8 settings are defined in the .flake8 file.
 
-## 12. Assignment Progress
+## Part B — Containerization and CI/CD
 
-- [x] Part 0 - Project and environment setup
-- [x] Part A - Flask REST API Microservice
-- [ ] Part B - Docker and GitHub Actions CI/CD
-- [ ] Part C - Airflow and Kubeflow Orchestration
-- [ ] Part D - Kubernetes Deployment and Scaling
-- [ ] Part E - System Verification and Technical Report
+### Docker Architecture
+
+The Flask forecasting microservice is containerized
+using a multi-stage Dockerfile based on Python 3.10
+slim.
+
+The runtime container executes as a non-root user
+with UID 10001 and uses Gunicorn as its production
+WSGI server.
+
+Model artifacts are mounted externally to support
+independent model updates.
+
+### Docker Compose Environment
+
+The local environment includes:
+
+- Flask forecasting API
+- Apache Airflow 2.10.5
+- Airflow scheduler using LocalExecutor
+- Airflow webserver
+- PostgreSQL 16
+- Persistent metadata and log volumes
+- Shared historical data and model storage
+
+Start the environment:
+
+    docker compose up -d
+
+Verify the environment:
+
+    bash scripts/verify_compose.sh
+
+Access services:
+
+- Flask API: http://localhost:5000
+- Airflow Dashboard: http://localhost:8080
+
+### Automated CI/CD
+
+GitHub Actions workflow:
+
+.github/workflows/ci_cd.yml
+
+The workflow automatically performs:
+
+1. Python dependency installation
+2. Dependency compatibility checks
+3. Flake8 linting
+4. Pytest unit testing
+5. Docker image building
+6. Docker Hub authentication
+7. Automated Docker image publishing
+
+Images are published from successful main branch
+builds using latest and full Git commit SHA tags.
+
+Pull request workflows validate and build the image
+without publishing it.
+
+### Repository Links
+
+GitHub:
+
+https://github.com/l248012/btc-mlops
+
+Docker Hub:
+
+https://hub.docker.com/r/talharao826/btc-forecast
+
+### Verified CI/CD Results
+
+GitHub Actions run: 46495195495
+
+- Linting and unit testing: Successful
+- Docker build and publish: Successful
+- Quality check duration: 34 seconds
+- Docker build and publishing duration: 99 seconds
+- Docker Compose verification: 10/10 checks passed
+- Compose API integration tests: 18/18 passed
