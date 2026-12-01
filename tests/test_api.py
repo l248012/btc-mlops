@@ -300,3 +300,77 @@ def test_invalid_model_output(
 
     assert response.status_code == 500
     assert "error" in response.get_json()
+
+
+def test_reload_requires_token(monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "MODEL_RELOAD_TOKEN",
+        "test-secret",
+    )
+
+    with api.app.test_client() as client:
+        response = client.post("/reload")
+
+    assert response.status_code == 401
+
+
+def test_reload_success(monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "MODEL_RELOAD_TOKEN",
+        "test-secret",
+    )
+
+    monkeypatch.setattr(
+        api,
+        "load_model",
+        lambda: {"model_version": "test-v2"},
+    )
+
+    with api.app.test_client() as client:
+        response = client.post(
+            "/reload",
+            headers={"X-Reload-Token": "test-secret"},
+        )
+
+    assert response.status_code == 200
+    assert response.get_json()["model_version"] == "test-v2"
+
+
+def test_reload_failure(monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "MODEL_RELOAD_TOKEN",
+        "test-secret",
+    )
+
+    def failing_load_model():
+        raise RuntimeError("Test model loading failure")
+
+    monkeypatch.setattr(
+        api,
+        "load_model",
+        failing_load_model,
+    )
+
+    with api.app.test_client() as client:
+        response = client.post(
+            "/reload",
+            headers={"X-Reload-Token": "test-secret"},
+        )
+
+    assert response.status_code == 500
+
+
+def test_reload_not_configured(monkeypatch):
+    monkeypatch.setattr(
+        api,
+        "MODEL_RELOAD_TOKEN",
+        "",
+    )
+
+    with api.app.test_client() as client:
+        response = client.post("/reload")
+
+    assert response.status_code == 503

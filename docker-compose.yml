@@ -36,6 +36,9 @@ x-airflow-common: &airflow-common
 
     API_BASE_URL: http://flask-api:5000
 
+    MODEL_MAX_MAPE: "${MODEL_MAX_MAPE:-5.0}"
+    MODEL_RELOAD_TOKEN: "${MODEL_RELOAD_TOKEN:?Set MODEL_RELOAD_TOKEN in .env}"
+
     OPENBLAS_NUM_THREADS: "1"
     OMP_NUM_THREADS: "1"
     MKL_NUM_THREADS: "1"
@@ -95,6 +98,7 @@ services:
       LOG_LEVEL: "${LOG_LEVEL:-INFO}"
       PORT: "5000"
       GUNICORN_WORKERS: "${GUNICORN_WORKERS:-2}"
+      MODEL_RELOAD_TOKEN: "${MODEL_RELOAD_TOKEN:?Set MODEL_RELOAD_TOKEN in .env}"
 
     volumes:
       - ./models:/app/models:ro

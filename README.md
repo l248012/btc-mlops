@@ -424,3 +424,144 @@ GitHub Actions run: 46495195495
 - Docker build and publishing duration: 99 seconds
 - Docker Compose verification: 10/10 checks passed
 - Compose API integration tests: 18/18 passed
+
+
+## Part C — Airflow ETL and Kubeflow Orchestration
+
+### Automated Airflow ETL Pipeline
+
+DAG file:
+
+`dags/btc_etl_pipeline.py`
+
+The Bitcoin ETL pipeline executes daily using
+Apache Airflow 2.10.5 with LocalExecutor.
+
+Pipeline tasks:
+
+1. Fetch historical BTC-USD data.
+2. Clean data and calculate technical indicators.
+3. Train an isolated ARIMA candidate model.
+4. Conditionally register the accepted model.
+5. Notify Flask through an authenticated HTTP request.
+
+Candidate models are evaluated using the latest
+seven historical observations.
+
+The configurable maximum permitted MAPE is 5%.
+
+Candidates that fail acceptance criteria do not
+replace the existing production model.
+
+### Model Reload
+
+The Flask service exposes an authenticated endpoint:
+
+POST /reload
+
+Authentication uses MODEL_RELOAD_TOKEN.
+
+The token is stored in the local environment and
+must not be committed to Git.
+
+### Verified Airflow Execution
+
+Manual DAG run:
+
+manual_verification_20261201_170336
+
+All five tasks completed successfully.
+
+Total DAG execution time: approximately 37.24 seconds.
+
+Previous production model:
+
+20261130-033612-720328
+
+Verified updated production model:
+
+20261201-120427-086014
+
+Evaluation metrics from the verified manual run:
+
+| Metric | Value |
+|---|---:|
+| MAE | 1312.9860 |
+| RMSE | 1370.3812 |
+| MAPE | 2.1963% |
+| Training samples | 1394 |
+| Test days | 7 |
+
+Last historical observation: November 30, 2026.
+
+The candidate passed the predefined MAPE threshold
+and was successfully registered.
+
+The evaluation errors increased relative to the
+previous model, but the evaluation periods differ.
+
+### Verified Seven-Day Forecast
+
+| Date | Predicted close (USD) |
+|---|---:|
+| 2026-12-01 | 59560.30 |
+| 2026-12-02 | 59552.45 |
+| 2026-12-03 | 59554.95 |
+| 2026-12-04 | 59554.15 |
+| 2026-12-05 | 59554.41 |
+| 2026-12-06 | 59554.33 |
+| 2026-12-07 | 59554.35 |
+
+These values are model predictions rather than
+observed future Bitcoin closing prices.
+
+### Kubeflow Pipelines Integration
+
+Pipeline source:
+
+`kubeflow/btc_kfp_pipeline.py`
+
+Compiled specification:
+
+`kubeflow/btc_kfp_pipeline.yaml`
+
+The pipeline contains three independent container
+components:
+
+1. Historical Bitcoin data ingestion.
+2. Data preprocessing and feature engineering.
+3. ARIMA model training and evaluation.
+
+Dataset and model artifacts are passed between
+components using Kubeflow artifact interfaces.
+
+The components reuse the existing Docker image
+and Python training modules.
+
+Install the Kubeflow SDK in a dedicated virtual
+environment:
+
+    python3.10 -m venv ~/.venvs/btc-kfp
+
+    ~/.venvs/btc-kfp/bin/python -m pip install \
+      -r kubeflow/requirements.txt
+
+Compile the pipeline:
+
+    ~/.venvs/btc-kfp/bin/python \
+      kubeflow/btc_kfp_pipeline.py
+
+A specific published image can be selected using
+the BTC_PIPELINE_IMAGE environment variable.
+
+The pipeline has been authored and compiled.
+A full Kubeflow cluster deployment is outside
+the scope of this implementation.
+
+### Part C Testing Results
+
+- Flake8 linting: Passed
+- Python dependency validation: Passed
+- Unit tests: 40/40 passed
+- API integration tests: 18/18 passed
+- Airflow DAG tasks: 5/5 succeeded

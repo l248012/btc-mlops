@@ -1,0 +1,154 @@
+# PIPELINE DEFINITION
+# Name: btc-forecasting-pipeline
+# Description: Bitcoin data ingestion, feature engineering, ARIMA model training and evaluation.
+components:
+  comp-fetch-btc-data:
+    executorLabel: exec-fetch-btc-data
+    outputDefinitions:
+      artifacts:
+        raw_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-preprocess-btc-data:
+    executorLabel: exec-preprocess-btc-data
+    inputDefinitions:
+      artifacts:
+        raw_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        processed_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-train-btc-model:
+    executorLabel: exec-train-btc-model
+    inputDefinitions:
+      artifacts:
+        processed_dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        evaluation_metrics:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        trained_model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-fetch-btc-data:
+      container:
+        args:
+        - "\nimport os\nimport shutil\nimport sys\nimport tempfile\nfrom pathlib import\
+          \ Path\n\nwith tempfile.TemporaryDirectory() as directory:\n    data_dir\
+          \ = Path(directory) / \"data\"\n\n    os.environ[\"DATA_DIR\"] = str(data_dir)\n\
+          \n    from src.etl_fetch import fetch_data\n\n    fetch_data()\n\n    source\
+          \ = data_dir / \"raw\" / \"btc_usd.csv\"\n    destination = Path(sys.argv[1])\n\
+          \n    destination.parent.mkdir(\n        parents=True,\n        exist_ok=True,\n\
+          \    )\n\n    shutil.copyfile(source, destination)\n\n    print(\"Raw dataset\
+          \ artifact:\", destination)\n"
+        - '{{$.outputs.artifacts[''raw_dataset''].path}}'
+        command:
+        - python
+        - -c
+        image: talharao826/btc-forecast:dad6a4878bb7e02e9dfddccd6af415c27549d3de
+    exec-preprocess-btc-data:
+      container:
+        args:
+        - "\nimport os\nimport shutil\nimport sys\nimport tempfile\nfrom pathlib import\
+          \ Path\n\nwith tempfile.TemporaryDirectory() as directory:\n    data_dir\
+          \ = Path(directory) / \"data\"\n\n    raw_dir = data_dir / \"raw\"\n\n \
+          \   raw_dir.mkdir(\n        parents=True,\n        exist_ok=True,\n    )\n\
+          \n    shutil.copyfile(\n        sys.argv[1],\n        raw_dir / \"btc_usd.csv\"\
+          ,\n    )\n\n    os.environ[\"DATA_DIR\"] = str(data_dir)\n\n    from src.preprocess\
+          \ import preprocess_data\n\n    preprocess_data()\n\n    source = (\n  \
+          \      data_dir\n        / \"processed\"\n        / \"btc_processed.csv\"\
+          \n    )\n\n    destination = Path(sys.argv[2])\n\n    destination.parent.mkdir(\n\
+          \        parents=True,\n        exist_ok=True,\n    )\n\n    shutil.copyfile(source,\
+          \ destination)\n\n    print(\"Processed dataset artifact:\", destination)\n"
+        - '{{$.inputs.artifacts[''raw_dataset''].path}}'
+        - '{{$.outputs.artifacts[''processed_dataset''].path}}'
+        command:
+        - python
+        - -c
+        image: talharao826/btc-forecast:dad6a4878bb7e02e9dfddccd6af415c27549d3de
+    exec-train-btc-model:
+      container:
+        args:
+        - "\nimport json\nimport os\nimport shutil\nimport sys\nimport tempfile\n\
+          from pathlib import Path\n\nwith tempfile.TemporaryDirectory() as directory:\n\
+          \    root = Path(directory)\n\n    data_dir = root / \"data\"\n    model_dir\
+          \ = root / \"models\"\n\n    processed_dir = data_dir / \"processed\"\n\n\
+          \    processed_dir.mkdir(\n        parents=True,\n        exist_ok=True,\n\
+          \    )\n\n    model_dir.mkdir(\n        parents=True,\n        exist_ok=True,\n\
+          \    )\n\n    shutil.copyfile(\n        sys.argv[1],\n        processed_dir\
+          \ / \"btc_processed.csv\",\n    )\n\n    os.environ[\"DATA_DIR\"] = str(data_dir)\n\
+          \    os.environ[\"MODEL_DIR\"] = str(model_dir)\n\n    from src.train_forecast\
+          \ import train_model\n\n    train_model()\n\n    model_output = Path(sys.argv[2])\n\
+          \    metrics_output = Path(sys.argv[3])\n\n    model_output.parent.mkdir(\n\
+          \        parents=True,\n        exist_ok=True,\n    )\n\n    metrics_output.parent.mkdir(\n\
+          \        parents=True,\n        exist_ok=True,\n    )\n\n    shutil.copyfile(\n\
+          \        model_dir / \"model.pkl\",\n        model_output,\n    )\n\n  \
+          \  shutil.copyfile(\n        model_dir / \"metrics.json\",\n        metrics_output,\n\
+          \    )\n\n    metrics = json.loads(\n        metrics_output.read_text()\n\
+          \    )\n\n    print(\"Model evaluation metrics:\")\n    print(json.dumps(metrics,\
+          \ indent=4))\n\n    print(\"Trained model artifact:\", model_output)\n \
+          \   print(\"Evaluation metrics artifact:\", metrics_output)\n"
+        - '{{$.inputs.artifacts[''processed_dataset''].path}}'
+        - '{{$.outputs.artifacts[''trained_model''].path}}'
+        - '{{$.outputs.artifacts[''evaluation_metrics''].path}}'
+        command:
+        - python
+        - -c
+        image: talharao826/btc-forecast:dad6a4878bb7e02e9dfddccd6af415c27549d3de
+pipelineInfo:
+  description: Bitcoin data ingestion, feature engineering, ARIMA model training and
+    evaluation.
+  name: btc-forecasting-pipeline
+root:
+  dag:
+    tasks:
+      fetch-btc-data:
+        cachingOptions: {}
+        componentRef:
+          name: comp-fetch-btc-data
+        taskInfo:
+          name: fetch-btc-data
+      preprocess-btc-data:
+        cachingOptions: {}
+        componentRef:
+          name: comp-preprocess-btc-data
+        dependentTasks:
+        - fetch-btc-data
+        inputs:
+          artifacts:
+            raw_dataset:
+              taskOutputArtifact:
+                outputArtifactKey: raw_dataset
+                producerTask: fetch-btc-data
+        taskInfo:
+          name: preprocess-btc-data
+      train-btc-model:
+        cachingOptions: {}
+        componentRef:
+          name: comp-train-btc-model
+        dependentTasks:
+        - preprocess-btc-data
+        inputs:
+          artifacts:
+            processed_dataset:
+              taskOutputArtifact:
+                outputArtifactKey: processed_dataset
+                producerTask: preprocess-btc-data
+        taskInfo:
+          name: train-btc-model
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.11.0

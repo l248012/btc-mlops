@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from flask import Flask, jsonify, request
+import hmac
 
 
 # Application configuration.
@@ -15,6 +16,8 @@ MODEL_PATH = MODEL_DIR / "model.pkl"
 
 MODEL_STAGE = os.getenv("MODEL_STAGE", "development")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
+MODEL_RELOAD_TOKEN = os.getenv("MODEL_RELOAD_TOKEN", "")
 
 logging.basicConfig(level=LOG_LEVEL)
 
@@ -204,6 +207,43 @@ def metrics():
         return jsonify({
             "error": "Unable to retrieve metrics."
         }), 500
+
+
+@app.route("/reload", methods=["POST"])
+def reload_model():
+    """Reload the registered production forecasting model."""
+    supplied_token = request.headers.get("X-Reload-Token", "")
+
+    if not MODEL_RELOAD_TOKEN:
+        return jsonify(
+            {"error": "Model reload is not configured."}
+        ), 503
+
+    if not hmac.compare_digest(
+        supplied_token,
+        MODEL_RELOAD_TOKEN,
+    ):
+        return jsonify(
+            {"error": "Unauthorized model reload request."}
+        ), 401
+
+    try:
+        artifact = load_model()
+
+        return jsonify(
+            {
+                "status": "success",
+                "message": "Production model loaded.",
+                "model_version": artifact["model_version"],
+            }
+        ), 200
+
+    except Exception:
+        app.logger.exception("Model reload failed")
+
+        return jsonify(
+            {"error": "Unable to reload production model."}
+        ), 500
 
 
 if __name__ == "__main__":
