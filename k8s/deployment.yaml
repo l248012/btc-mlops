@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: btc-forecast
+  namespace: default
+  labels:
+    app: btc-forecast
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: btc-forecast
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  template:
+    metadata:
+      labels:
+        app: btc-forecast
+
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+
+      containers:
+        - name: flask-api
+
+          image: talharao826/btc-forecast:a13889c5a5b68cb4b62ce63030abc6f567d6aee8
+
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: http
+              containerPort: 5000
+
+          envFrom:
+            - configMapRef:
+                name: btc-forecast-config
+
+            - secretRef:
+                name: btc-forecast-secret
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          volumeMounts:
+            - name: model-storage
+              mountPath: /app/models
+              readOnly: true
+
+            - name: data-storage
+              mountPath: /app/data
+              readOnly: true
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+
+      volumes:
+        - name: model-storage
+          persistentVolumeClaim:
+            claimName: btc-model-pvc
+
+        - name: data-storage
+          persistentVolumeClaim:
+            claimName: btc-data-pvc
