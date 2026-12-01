@@ -277,13 +277,94 @@ Evidence directory:
 
 D:/Projects/btc-mlops-ss/D07_load_testing_20261201_192731
 
-## Remaining End-to-End Verification
+## Final End-to-End Verification
 
-The following checks belong to Part E:
+All required manual end-to-end checks succeeded
+on December 1, 2026.
 
-- Application pod deletion and automatic replacement
-- Persistence across pod replacement
-- Manual Airflow DAG retraining
-- Accepted model synchronization into Kubernetes
-- Live model-version update verification
-- Final seven-day prediction through Kubernetes
+### Kubernetes Self-Healing
+
+One running Flask pod was deliberately deleted.
+
+Kubernetes automatically created a replacement
+within an observed recovery duration of 23 seconds.
+
+All 31 sampled health requests succeeded.
+
+Both persistent volume claims retained their
+original UIDs and bound volumes.
+
+All four persistent artifact checksums
+remained unchanged.
+
+### Airflow Integration
+
+Successful manual execution:
+
+    manual_end_to_end_20261201_195146
+
+All five tasks completed successfully in
+32.13 seconds.
+
+The ARIMA candidate achieved 2.1963 percent MAPE
+and passed the 5 percent acceptance threshold.
+
+Previous production model:
+
+    20261201-120427-086014
+
+Updated production model:
+
+    20261201-145216-934451
+
+### Model Synchronization
+
+After successful model registration, execute:
+
+    bash scripts/sync_k8s_model.sh
+
+The script transfers the accepted model,
+evaluation metrics and both historical datasets
+into Kubernetes persistent storage.
+
+All four artifact checksums are verified.
+
+Authenticated reload requests are sent to
+all Ready Flask replicas.
+
+Both running replicas loaded the updated
+production model without container restarts.
+
+This is an explicitly invoked host-side
+publication step, not an automatic Kubernetes
+publication task inside every scheduled DAG run.
+
+### Final API Verification
+
+All 18 integration tests passed through
+NGINX Ingress.
+
+The updated API returned seven consecutive
+predictions covering December 1 through
+December 7, 2026.
+
+Unauthorized model reload returned HTTP 401.
+
+Invalid forecast duration returned HTTP 400.
+
+The final deployment retained two Ready replicas.
+
+Both persistent volume claims remained Bound.
+
+The Horizontal Pod Autoscaler remained operational.
+
+### CI/CD and Registry
+
+The Part D GitHub Actions workflow succeeded.
+
+The corresponding Docker Hub image manifest
+was independently retrieved using
+docker buildx imagetools inspect.
+
+Application image updates and model updates
+are managed independently.

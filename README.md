@@ -565,3 +565,383 @@ the scope of this implementation.
 - Unit tests: 40/40 passed
 - API integration tests: 18/18 passed
 - Airflow DAG tasks: 5/5 succeeded
+
+<!-- FINAL_ASSIGNMENT_RESULTS -->
+
+# Final Assignment Implementation Results
+
+Verification date: December 1, 2026.
+
+## Project Overview
+
+Production MLOps pipeline for seven-day Bitcoin closing
+price forecasting using historical BTC-USD daily OHLCV data.
+
+Technology stack:
+
+- Flask and Gunicorn
+- ARIMA time-series forecasting
+- Docker and Docker Compose
+- Apache Airflow and PostgreSQL
+- Kubeflow Pipelines SDK
+- Kubernetes and Minikube
+- NGINX Ingress
+- Horizontal Pod Autoscaler
+- GitHub Actions and Docker Hub
+- Locust load testing
+
+## Submission Repositories
+
+- GitHub: https://github.com/l248012/btc-mlops
+- Docker Hub: https://hub.docker.com/r/talharao826/btc-forecast
+
+## Assignment Implementation Summary
+
+| Part | Implementation |
+|---|---|
+| A | Flask REST API, ARIMA forecasting and automated testing |
+| B | Multi-stage Docker image, Docker Compose and CI/CD |
+| C | Daily Airflow ETL and compiled Kubeflow pipeline |
+| D | Kubernetes deployment, storage, networking and autoscaling |
+| E | Self-healing, model updates and end-to-end verification |
+
+## System Architecture
+
+    Historical BTC-USD OHLCV Data
+                |
+                v
+    Apache Airflow Daily ETL
+                |
+                v
+    Data Preprocessing and Feature Engineering
+                |
+                v
+    ARIMA Training and Seven-Day Evaluation
+                |
+                v
+    Model Acceptance Gate: MAPE <= 5%
+                |
+                v
+    Production Model Registry
+          |                 |
+          v                 v
+    Compose API       Synchronization Script
+                            |
+                            v
+                  Kubernetes Persistent Storage
+                            |
+                            v
+                  Flask and Gunicorn Replicas
+                            |
+                            v
+                  ClusterIP / NodePort Services
+                            |
+                            v
+                       NGINX Ingress
+                            |
+                            v
+                          Client
+
+Additional orchestration and infrastructure:
+
+    GitHub -> GitHub Actions -> Docker Hub -> Kubernetes
+
+    Metrics Server -> HPA -> Flask Replicas
+
+    Kubeflow SDK -> Compiled ML Pipeline YAML
+
+The Kubeflow pipeline was compiled successfully.
+Execution on a full Kubeflow cluster was not performed.
+
+## Final Production Model
+
+| Metric | Result |
+|---|---:|
+| Algorithm | ARIMA(1,1,1) |
+| Model version | 20261201-145216-934451 |
+| MAE | 1312.986 |
+| RMSE | 1370.3812 |
+| MAPE | 2.1963% |
+| Acceptance threshold | 5.0% |
+| Training observations | 1394 |
+| Validation observations | 7 |
+| Last historical date | 2026-11-30 |
+
+The evaluation metrics describe a seven-day historical
+holdout window, not guaranteed future forecasting accuracy.
+
+## REST API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /health | Application health and loaded model version |
+| POST | /predict | One to seven daily price predictions |
+| GET | /metrics | Model evaluation metrics |
+| POST | /reload | Authenticated model reload |
+
+The default prediction duration is seven days.
+
+Invalid input returns HTTP 400.
+
+Unauthorized reload requests return HTTP 401.
+
+Internal prediction errors are handled gracefully.
+
+## Final Seven-Day Forecast
+
+| Date | Predicted closing price (USD) |
+|---|---:|
+| 2026-12-01 | 59560.30 |
+| 2026-12-02 | 59552.45 |
+| 2026-12-03 | 59554.95 |
+| 2026-12-04 | 59554.15 |
+| 2026-12-05 | 59554.41 |
+| 2026-12-06 | 59554.33 |
+| 2026-12-07 | 59554.35 |
+
+These are model-generated predictions, not verified
+future Bitcoin market prices.
+
+## Automated Testing
+
+- Python dependency validation: passed.
+- Flake8 linting: passed.
+- Pytest: 40 of 40 tests passed.
+- Live API integration: 18 of 18 tests passed.
+- Unauthorized model reload: HTTP 401.
+- Invalid prediction duration: HTTP 400.
+
+## Airflow End-to-End Verification
+
+DAG ID:
+
+    btc_etl_pipeline
+
+Successful manual execution:
+
+    manual_end_to_end_20261201_195146
+
+All five tasks completed successfully:
+
+1. fetch_data
+2. preprocess_data
+3. train_candidate
+4. register_candidate
+5. reload_api
+
+Recorded DAG execution duration: 32.13 seconds.
+
+Previous production model:
+
+    20261201-120427-086014
+
+New production model:
+
+    20261201-145216-934451
+
+The newly trained candidate passed the 5 percent
+MAPE acceptance gate.
+
+The new model artifact had a different SHA256 checksum.
+
+The Docker Compose Flask API loaded the updated
+production model.
+
+The host-side synchronization script transferred
+the accepted model artifacts into Kubernetes storage
+and sent authenticated HTTP reload requests to
+each Ready Flask replica.
+
+Both running Kubernetes replicas successfully
+loaded the new model without container restarts.
+
+The unchanged historical dataset and deterministic
+ARIMA configuration produced identical numerical
+predictions after successful retraining.
+
+## Kubernetes Configuration
+
+- Three initial Flask replicas.
+- CPU request: 100m per replica.
+- CPU limit: 500m per replica.
+- Memory request: 128Mi per replica.
+- Memory limit: 512Mi per replica.
+- HTTP liveness and readiness probes.
+- ConfigMap and Secret environment variables.
+- Two static persistent volumes with Retain policies.
+- Model storage mounted at /app/models.
+- Historical storage mounted separately at /app/data.
+- ClusterIP service on port 80.
+- NodePort service on port 30500.
+- NGINX hostname: btc-forecast.local.
+- HPA minimum replicas: 2.
+- HPA maximum replicas: 8.
+- HPA CPU target: 60 percent.
+
+See k8s/README.md for additional infrastructure details.
+
+## Load Testing Results
+
+Locust generated continuous seven-day predictions
+through NGINX Ingress using 30 concurrent users
+for 180 seconds.
+
+| Metric | Actual result |
+|---|---:|
+| Total requests | 158464 |
+| Successful requests | 158464 |
+| Failed requests | 0 |
+| Failure rate | 0.00% |
+| Average throughput | 882.34 requests/sec |
+| Average latency | 32.85 ms |
+| Median latency | 16 ms |
+| P95 latency | 110 ms |
+| P99 latency | 150 ms |
+| Idle replicas | 2 |
+| Peak Ready replicas | 8 |
+
+Kubernetes HPA events confirmed automatic scaling:
+
+    2 -> 3 -> 6 -> 8
+
+After the load test, the deployment automatically
+scaled back to two replicas.
+
+Minikube memory utilization increased from
+59.30 percent before testing to 83.59 percent
+after testing.
+
+## Self-Healing Results
+
+One running Flask pod was deliberately deleted.
+
+Deleted pod:
+
+    btc-forecast-76dc9968cd-f56vz
+
+Automatically created replacement pod:
+
+    btc-forecast-76dc9968cd-2k78x
+
+| Metric | Actual result |
+|---|---:|
+| Observed recovery duration | 23 seconds |
+| Sampled health checks | 31 |
+| Successful health checks | 31 |
+| Failed health checks | 0 |
+| Sampled availability | 100% |
+| Preserved artifact checksums | 4 of 4 |
+| Preserved persistent volume claims | 2 of 2 |
+
+The replacement pod loaded the existing model
+and successfully returned seven-day predictions.
+
+Sampled availability does not guarantee the
+absence of all downtime between observations.
+
+## Synchronizing an Accepted Model
+
+After a successful Airflow run, with no competing
+training or artifact publication process:
+
+    source ~/.venvs/btc-mlops/bin/activate
+
+    bash scripts/sync_k8s_model.sh
+
+The synchronization script validates the model,
+enforces the acceptance threshold, verifies
+SHA256 checksums, publishes artifacts and sends
+authenticated reload requests to Ready replicas.
+
+The script requires the existing Minikube cluster,
+Docker access, bound PVCs and local production artifacts.
+
+## Local Ingress API Access
+
+Start temporary forwarding:
+
+    kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8081:80
+
+In another terminal, query the health endpoint:
+
+    curl --noproxy '*' --resolve btc-forecast.local:8081:127.0.0.1 http://btc-forecast.local:8081/health
+
+Query seven-day predictions:
+
+    curl --noproxy '*' --resolve btc-forecast.local:8081:127.0.0.1 -X POST http://btc-forecast.local:8081/predict -H 'Content-Type: application/json' -d '{"forecast_days":7}'
+
+## CI/CD
+
+GitHub Actions performs linting and unit testing
+on main-branch pushes and pull requests.
+
+Successful main-branch builds publish Docker
+images tagged with the Git commit SHA and latest.
+
+Previously verified infrastructure workflow:
+
+https://github.com/l248012/btc-mlops/actions/runs/46669234086
+
+The running Kubernetes deployment uses the
+previously verified SHA-tagged Part C application image.
+
+Application image updates and trained model updates
+are managed independently.
+
+## Engineering Limitations
+
+- The original WSL 9p storage mount was unsupported.
+- Docker cp failed for the Minikube storage paths.
+- Artifact streaming through docker exec resolved
+  the storage transfer limitations.
+- Static hostPath volumes are suitable for this
+  local single-node academic cluster.
+- Persistence across pod replacement was verified.
+- Persistence after complete cluster deletion
+  is not guaranteed.
+- Historical data uses a separate PVC at /app/data,
+  while model storage is mounted at /app/models.
+- Airflow automatically retrains and reloads
+  the Compose Flask API.
+- Kubernetes artifact publication requires explicit
+  execution of the host-side synchronization script.
+- Individual files are replaced atomically, rather
+  than publishing the complete artifact set as
+  a single atomic transaction.
+- An earlier scheduled Airflow run failed during
+  ingestion after one retry.
+- The underlying ingestion error was not established.
+- The latest manual Airflow execution succeeded.
+- HPA reported a peak CPU utilization of 731 percent.
+- Some CPU measurements exceeded the configured
+  500m limits, despite independent quota verification.
+- The original monitoring measurements remain unchanged.
+- Two readiness probe timeout warnings occurred
+  during the earlier scale-down operation.
+- Locust results describe the measured local workload.
+- NGINX Ingress is retained for the isolated assignment
+  environment, not recommended for new public production.
+
+## Security
+
+Actual environment credentials and model reload
+tokens are excluded from Git.
+
+The committed Kubernetes Secret manifest contains
+a placeholder rather than the real authentication token.
+
+Do not overwrite the configured live Secret
+with the placeholder.
+
+Do not blindly execute kubectl apply -f k8s/.
+
+## Evidence
+
+Terminal logs, Airflow execution records,
+Kubernetes events, Locust CSV statistics,
+HTML reports and performance graphs were
+collected separately under:
+
+    D:/Projects/btc-mlops-ss
+
+These records support the final technical report.
